@@ -297,18 +297,6 @@ class PayNexus_Client {
         return PayNexus_Webhook::signature_is_valid( $payload, (string) $signature, (string) $secret, $signature_v2, $timestamp );
     }
 
-    /**
-     * Previous implementation kept for reference (plain hex only).
-     * @deprecated
-     */
-    private function verify_webhook_signature_v1( $payload, $signature, $secret = null ) {
-        $secret = $secret ?: paynexus()->get_option( 'webhook_secret', '' );
-        if ( empty( $secret ) ) {
-            return false;
-        }
-        $expected = hash_hmac( 'sha256', $payload, $secret );
-        return hash_equals( $expected, $signature );
-    }
 
     // -----------------------------------------------------------------
     //  Phone validation
