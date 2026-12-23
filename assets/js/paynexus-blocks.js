@@ -10,6 +10,10 @@
     var settings = getSetting( 'paynexus_data', {} );
 
     var label = decodeEntities( settings.title || 'M-Pesa (PayNexus)' );
+    var providerName = settings.provider || 'M-Pesa';
+    var dial = settings.dial || '254';
+    var example = settings.example || '0712345678';
+    var phoneRe = new RegExp( '^(?:\\+?' + dial + '|0)?\\d{9}$' );
 
     /**
      * Label component shown next to the radio button.
@@ -48,13 +52,13 @@
                 if ( ! phone ) {
                     return {
                         type: emitResponse.responseTypes.ERROR,
-                        message: 'Please enter your M-Pesa phone number.'
+                        message: 'Please enter your ' + providerName + ' phone number.'
                     };
                 }
-                if ( ! /^(?:\+?254|0)\d{9}$/.test( phone ) ) {
+                if ( ! phoneRe.test( phone ) ) {
                     return {
                         type: emitResponse.responseTypes.ERROR,
-                        message: 'Please enter a valid Kenyan phone number (e.g. 254746990866).'
+                        message: 'Please enter a valid mobile number (e.g. ' + example + ').'
                     };
                 }
                 return {
@@ -74,7 +78,7 @@
             phoneRef.current = e.target.value;
             if ( v.length === 0 ) {
                 setValidClass( '' );
-            } else if ( /^(?:254\d{9}|0\d{9}|\d{9})$/.test( v ) ) {
+            } else if ( phoneRe.test( v ) ) {
                 setValidClass( 'valid' );
             } else {
                 setValidClass( 'invalid' );
@@ -97,24 +101,24 @@
                         createElement( 'rect', { x: 5, y: 2, width: 14, height: 20, rx: 2, ry: 2 } ),
                         createElement( 'line', { x1: 12, y1: 18, x2: 12.01, y2: 18 } )
                     ),
-                    'M-Pesa Phone Number *'
+                    providerName + ' Phone Number *'
                 ),
                 createElement(
                     'div',
                     { style: { display: 'flex', alignItems: 'center', border: '1px solid #ccc', borderRadius: '6px', overflow: 'hidden', transition: 'border-color 0.2s' } },
-                    createElement( 'span', { style: { padding: '10px 12px', background: '#f5f5f5', color: '#333', fontWeight: '600', fontSize: '14px', borderRight: '1px solid #e0e0e0', whiteSpace: 'nowrap' } }, '+254' ),
+                    createElement( 'span', { style: { padding: '10px 12px', background: '#f5f5f5', color: '#333', fontWeight: '600', fontSize: '14px', borderRight: '1px solid #e0e0e0', whiteSpace: 'nowrap' } }, '+' + dial ),
                     createElement( 'input', {
                         type: 'tel',
                         id: 'paynexus-phone-block',
-                        placeholder: '0746990866',
-                        pattern: '^(?:\\+?254|0)\\d{9}$',
+                        placeholder: example,
+                        pattern: '^(?:\\+?' + dial + '|0)?\\d{9}$',
                         required: true,
                         style: { flex: 1, padding: '10px 12px', border: 'none', fontSize: '15px', outline: 'none', boxShadow: 'none' },
                         onChange: onPhoneChange
                     } )
                 ),
                 createElement( 'div', { style: { height: '3px', borderRadius: '2px', marginTop: '4px', background: feedbackColor, transition: 'background 0.3s' } } ),
-                createElement( 'small', { style: { color: '#888', fontSize: '12px', marginTop: '4px', display: 'block' } }, 'Format: 254746990866 or 0746990866' )
+                createElement( 'small', { style: { color: '#888', fontSize: '12px', marginTop: '4px', display: 'block' } }, 'Format: ' + example + ' or ' + dial + '...' )
             ),
             createElement(
                 'div',

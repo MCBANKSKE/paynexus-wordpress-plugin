@@ -57,6 +57,9 @@ final class PayNexus_WooCommerce_Blocks extends AbstractPaymentMethodType {
             'description' => $this->get_setting( 'description', __( 'Pay securely with M-Pesa. You will receive a payment prompt on your phone.', 'paynexus-payment-gateway' ) ),
             'supports'    => array( 'products' ),
             'icon'        => PAYNEXUS_PLUGIN_URL . 'assets/images/mpesa-logo.png',
+            'provider'    => PayNexus_Locale::provider_name(),
+            'dial'        => PayNexus_Locale::dial(),
+            'example'     => PayNexus_Locale::example(),
         );
     }
 }

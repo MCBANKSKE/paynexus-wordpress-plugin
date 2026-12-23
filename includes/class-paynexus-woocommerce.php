@@ -13,8 +13,8 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
         $this->id                 = 'paynexus';
         $this->icon               = PAYNEXUS_PLUGIN_URL . 'assets/images/mpesa-logo.png';
         $this->has_fields         = true;
-        $this->method_title       = __( 'PayNexus (M-Pesa)', 'paynexus-payment-gateway' );
-        $this->method_description = __( 'Accept M-Pesa payments via PayNexus. Customers receive an STK Push on their phone to complete payment.', 'paynexus-payment-gateway' );
+        $this->method_title       = __( 'PayNexus (mobile money: Kenya, Uganda, Tanzania)', 'paynexus-payment-gateway' );
+        $this->method_description = __( 'Accept mobile money via PayNexus: M-Pesa and Airtel in Kenya, MTN and Airtel in Uganda, Vodacom M-Pesa in Tanzania. Customers approve a prompt on their phone. Set the country under PayNexus settings.', 'paynexus-payment-gateway' );
         $this->supports           = array( 'products', 'refunds' );
 
         $this->init_form_fields();
@@ -85,17 +85,17 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
             <div class="pnx-phone-field">
                 <label for="paynexus_phone" class="pnx-phone-label">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00A650" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:4px;"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                    <?php esc_html_e( 'M-Pesa Phone Number', 'paynexus-payment-gateway' ); ?> <span class="required">*</span>
+                    <?php /* translators: %s: provider name */ echo esc_html( sprintf( __( '%s Phone Number', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ) ); ?> <span class="required">*</span>
                 </label>
                 <div class="pnx-phone-input-wrap">
-                    <span class="pnx-phone-prefix">+254</span>
+                    <span class="pnx-phone-prefix">+<?php echo esc_html( PayNexus_Locale::dial() ); ?></span>
                     <input type="tel" class="input-text pnx-phone-input" id="paynexus_phone" name="paynexus_phone"
-                           placeholder="<?php esc_attr_e( '0746990866', 'paynexus-payment-gateway' ); ?>"
-                           pattern="^(?:\+?254|0)\d{9}$" required
-                           oninput="(function(el){var v=el.value.replace(/\D/g,'');var ok=/^(?:254\d{9}|0\d{9}|\d{9})$/.test(v);var fb=el.parentNode.nextElementSibling;if(fb){fb.className='pnx-phone-feedback'+(v.length>0?(ok?' pnx-phone-valid':' pnx-phone-invalid'):'')}})(this)" />
+                           placeholder="<?php echo esc_attr( PayNexus_Locale::example() ); ?>"
+                           pattern="<?php echo esc_attr( PayNexus_Locale::pattern() ); ?>" required
+                           oninput="(function(el){var v=el.value.replace(/\D/g,'');var ok=/^(?:<?php echo esc_js( PayNexus_Locale::dial() ); ?>\d{9}|0\d{9}|\d{9})$/.test(v);var fb=el.parentNode.nextElementSibling;if(fb){fb.className='pnx-phone-feedback'+(v.length>0?(ok?' pnx-phone-valid':' pnx-phone-invalid'):'')}})(this)" />
                 </div>
                 <span class="pnx-phone-feedback" id="pnx-phone-feedback"></span>
-                <small class="pnx-phone-hint"><?php esc_html_e( 'Format: 254746990866 or 0746990866', 'paynexus-payment-gateway' ); ?></small>
+                <small class="pnx-phone-hint"><?php /* translators: 1: example local number, 2: dial code */ echo esc_html( sprintf( __( 'Format: %1$s or %2$s...', 'paynexus-payment-gateway' ), PayNexus_Locale::example(), PayNexus_Locale::dial() ) ); ?></small>
             </div>
             <div class="pnx-secure-badge">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#00A650" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -113,12 +113,14 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
         $phone = sanitize_text_field( wp_unslash( $_POST['paynexus_phone'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
         if ( empty( $phone ) ) {
-            wc_add_notice( __( 'Please enter your M-Pesa phone number.', 'paynexus-payment-gateway' ), 'error' );
+            /* translators: %s: provider name */
+            wc_add_notice( sprintf( __( 'Please enter your %s phone number.', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ), 'error' );
             return false;
         }
 
-        if ( ! preg_match( '/^(?:\+?254|0)\d{9}$/', $phone ) ) {
-            wc_add_notice( __( 'Please enter a valid Kenyan phone number (e.g., 254746990866).', 'paynexus-payment-gateway' ), 'error' );
+        if ( '' === PayNexus_Locale::normalize( $phone ) ) {
+            /* translators: %s: example number */
+            wc_add_notice( sprintf( __( 'Please enter a valid mobile number (e.g. %s).', 'paynexus-payment-gateway' ), PayNexus_Locale::example() ), 'error' );
             return false;
         }
 
@@ -136,10 +138,7 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
         $phone = sanitize_text_field( wp_unslash( $_POST['paynexus_phone'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
         // Normalise phone.
-        $phone = preg_replace( '/^\+/', '', $phone );
-        if ( strpos( $phone, '0' ) === 0 ) {
-            $phone = '254' . substr( $phone, 1 );
-        }
+        $phone = PayNexus_Locale::normalize( $phone );
 
         $data = array(
             'amount'      => floatval( $order->get_total() ),
@@ -167,7 +166,7 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
                 PayNexus_Payment::update_payment( $local->id, array( 'order_id' => $order_id ) );
             }
 
-            $order->update_status( 'pending', __( 'Awaiting M-Pesa payment confirmation.', 'paynexus-payment-gateway' ) );
+            $order->update_status( 'pending', __( 'Awaiting mobile money payment confirmation.', 'paynexus-payment-gateway' ) );
 
             return array(
                 'result'   => 'success',
@@ -227,7 +226,7 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#00A650" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
                     </svg>
-                    <p class="pnx-thankyou__prompt"><?php esc_html_e( 'Check your phone and enter your M-Pesa PIN', 'paynexus-payment-gateway' ); ?></p>
+                    <p class="pnx-thankyou__prompt"><?php esc_html_e( 'Check your phone and enter your PIN', 'paynexus-payment-gateway' ); ?></p>
                     <?php if ( $phone ) : ?>
                         <span class="pnx-thankyou__phone-num"><?php echo esc_html( substr( $phone, 0, 6 ) . '***' . substr( $phone, -2 ) ); ?></span>
                     <?php endif; ?>
@@ -265,7 +264,7 @@ class PayNexus_WooCommerce extends WC_Payment_Gateway {
 
                 <div class="pnx-thankyou__status" id="pnx-status">
                     <div class="pnx-thankyou__spinner" id="pnx-spinner"></div>
-                    <p class="pnx-thankyou__msg" id="pnx-status-msg"><?php esc_html_e( 'Waiting for M-Pesa confirmation...', 'paynexus-payment-gateway' ); ?></p>
+                    <p class="pnx-thankyou__msg" id="pnx-status-msg"><?php esc_html_e( 'Waiting for payment confirmation...', 'paynexus-payment-gateway' ); ?></p>
                 </div>
 
                 <div class="pnx-thankyou__result" id="pnx-result" style="display:none;"></div>

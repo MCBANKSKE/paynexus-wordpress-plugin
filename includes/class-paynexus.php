@@ -34,6 +34,7 @@ final class PayNexus {
      * Include required files.
      */
     private function includes() {
+        require_once PAYNEXUS_PLUGIN_DIR . 'includes/class-paynexus-locale.php';
         require_once PAYNEXUS_PLUGIN_DIR . 'includes/class-paynexus-client.php';
         require_once PAYNEXUS_PLUGIN_DIR . 'includes/class-paynexus-payment.php';
         require_once PAYNEXUS_PLUGIN_DIR . 'includes/class-paynexus-webhook.php';
@@ -145,7 +146,8 @@ final class PayNexus {
             'currency'       => $this->get_option( 'currency', 'KES' ),
             'i18n'           => array(
                 'processing'   => __( 'Processing payment...', 'paynexus-payment-gateway' ),
-                'waiting'      => __( 'Waiting for M-Pesa confirmation...', 'paynexus-payment-gateway' ),
+                /* translators: %s: provider name, e.g. MTN MoMo */
+                'waiting'      => sprintf( __( 'Waiting for %s confirmation...', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ),
                 'completed'    => __( 'Payment completed successfully!', 'paynexus-payment-gateway' ),
                 'failed'       => __( 'Payment failed. Please try again.', 'paynexus-payment-gateway' ),
                 'timeout'      => __( 'Payment timed out. Please try again.', 'paynexus-payment-gateway' ),
