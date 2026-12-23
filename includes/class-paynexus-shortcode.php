@@ -31,7 +31,8 @@ class PayNexus_Shortcode {
             'amount'            => '',
             'description'       => __( 'Payment via PayNexus', 'paynexus-payment-gateway' ),
             'reference'         => 'PAYNEXUS',
-            'button_text'       => __( 'Pay with M-Pesa', 'paynexus-payment-gateway' ),
+            /* translators: %s: provider name */
+            'button_text'       => sprintf( __( 'Pay with %s', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ),
             'class'             => '',
             'show_amount_field' => '',
         ), $atts, 'paynexus_payment_form' );
@@ -51,7 +52,7 @@ class PayNexus_Shortcode {
             <form class="paynexus-form pnx-form-branded" data-paynexus-form>
                 <div class="pnx-form-header">
                     <img src="<?php echo esc_url( $mpesa_logo ); ?>" alt="M-Pesa" class="pnx-form-logo" />
-                    <span class="pnx-form-title"><?php esc_html_e( 'M-Pesa Payment', 'paynexus-payment-gateway' ); ?></span>
+                    <span class="pnx-form-title"><?php /* translators: %s: provider name */ echo esc_html( sprintf( __( '%s Payment', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ) ); ?></span>
                 </div>
 
                 <?php if ( $show_amount ) : ?>
@@ -69,15 +70,15 @@ class PayNexus_Shortcode {
                 <?php endif; ?>
 
                 <div class="paynexus-field">
-                    <label for="paynexus-phone"><?php esc_html_e( 'M-Pesa Phone Number', 'paynexus-payment-gateway' ); ?></label>
+                    <label for="paynexus-phone"><?php /* translators: %s: provider name */ echo esc_html( sprintf( __( '%s Phone Number', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ) ); ?></label>
                     <div class="pnx-phone-wrap">
-                        <span class="pnx-phone-prefix">+254</span>
+                        <span class="pnx-phone-prefix">+<?php echo esc_html( PayNexus_Locale::dial() ); ?></span>
                         <input type="tel" id="paynexus-phone" name="phone"
-                               required pattern="^(?:\+?254|0)\d{9}$"
-                               placeholder="<?php esc_attr_e( '0746990866', 'paynexus-payment-gateway' ); ?>"
+                               required pattern="<?php echo esc_attr( PayNexus_Locale::pattern() ); ?>"
+                               placeholder="<?php echo esc_attr( PayNexus_Locale::example() ); ?>"
                                class="pnx-phone-input" />
                     </div>
-                    <small class="paynexus-hint"><?php esc_html_e( 'Enter your M-Pesa registered phone number', 'paynexus-payment-gateway' ); ?></small>
+                    <small class="paynexus-hint"><?php /* translators: %s: provider name */ echo esc_html( sprintf( __( 'Enter your %s registered phone number', 'paynexus-payment-gateway' ), PayNexus_Locale::provider_name() ) ); ?></small>
                 </div>
 
                 <input type="hidden" name="description" value="<?php echo esc_attr( $atts['description'] ); ?>" />

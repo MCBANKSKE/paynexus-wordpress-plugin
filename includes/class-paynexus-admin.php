@@ -102,6 +102,8 @@ class PayNexus_Admin {
             'paynexus'
         );
 
+        $this->add_field( 'country', __( 'Country', 'paynexus-payment-gateway' ), 'select', 'paynexus_general', 'KE' );
+        $this->add_field( 'provider', __( 'Provider (optional)', 'paynexus-payment-gateway' ), 'select', 'paynexus_general', '' );
         $this->add_field( 'currency', __( 'Currency', 'paynexus-payment-gateway' ), 'text', 'paynexus_general', 'KES' );
         $this->add_field( 'poll_interval', __( 'Poll Interval (seconds)', 'paynexus-payment-gateway' ), 'number', 'paynexus_general', '3' );
         $this->add_field( 'poll_timeout', __( 'Poll Timeout (seconds)', 'paynexus-payment-gateway' ), 'number', 'paynexus_general', '120' );
@@ -135,6 +137,18 @@ class PayNexus_Admin {
         $value   = $options[ $args['id'] ] ?? $args['default'];
         $name    = 'paynexus_settings[' . esc_attr( $args['id'] ) . ']';
 
+        if ( 'select' === $args['type'] ) {
+            $choices = 'country' === $args['id']
+                ? array_map( function ( $c ) { return $c['name']; }, PayNexus_Locale::COUNTRIES )
+                : array( '' => __( "Country's main provider", 'paynexus-payment-gateway' ), 'mpesa' => 'M-Pesa (Kenya)', 'airtel' => 'Airtel Money', 'mtn' => 'MTN MoMo (Uganda)', 'vodacom' => 'Vodacom M-Pesa (Tanzania)' );
+            echo '<select name="' . esc_attr( $name ) . '">';
+            foreach ( $choices as $key => $label ) {
+                printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $value, $key, false ), esc_html( $label ) );
+            }
+            echo '</select>';
+            return;
+        }
+
         printf(
             '<input type="%s" name="%s" value="%s" class="regular-text" />',
             esc_attr( $args['type'] ),
@@ -153,6 +167,8 @@ class PayNexus_Admin {
         $sanitized['public_key']      = sanitize_text_field( $input['public_key'] ?? '' );
         $sanitized['base_url']        = esc_url_raw( $input['base_url'] ?? 'https://paynexus.co.ke' );
         $sanitized['webhook_secret']  = isset( $input['webhook_secret'] ) ? wp_unslash( $input['webhook_secret'] ) : '';
+        $sanitized['country']         = in_array( $input['country'] ?? 'KE', array( 'KE', 'UG', 'TZ' ), true ) ? $input['country'] : 'KE';
+        $sanitized['provider']        = in_array( $input['provider'] ?? '', array( '', 'mpesa', 'airtel', 'mtn', 'vodacom' ), true ) ? $input['provider'] : '';
         $sanitized['currency']        = sanitize_text_field( $input['currency'] ?? 'KES' );
         $sanitized['poll_interval']   = absint( $input['poll_interval'] ?? 3 );
         $sanitized['poll_timeout']    = absint( $input['poll_timeout'] ?? 120 );

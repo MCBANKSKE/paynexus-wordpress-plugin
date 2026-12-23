@@ -76,11 +76,15 @@ class PayNexus_Client {
      * @return array
      */
     public function initiate_payment( $data ) {
+        // Kenya, Uganda, Tanzania: PayNexus picks the account for the country/provider.
+        $locale_fields = array_merge( PayNexus_Locale::api_fields(), array_intersect_key( $data, array_flip( array( 'country', 'provider' ) ) ) );
+        $multi_country = ( $locale_fields['country'] ?? 'KE' ) !== 'KE' || ! empty( $locale_fields['provider'] );
+
         $payment_account_id = isset( $data['payment_account_id'] )
             ? intval( $data['payment_account_id'] )
-            : $this->resolve_payment_account_id();
+            : ( $multi_country ? 0 : $this->resolve_payment_account_id() );
 
-        if ( ! $payment_account_id ) {
+        if ( ! $payment_account_id && ! $multi_country ) {
             return array(
                 'success' => false,
                 'message' => 'No payment account found. Pass payment_account_id or ensure your merchant has at least one payment account configured in PayNexus.',
@@ -88,11 +92,13 @@ class PayNexus_Client {
         }
 
         $payload = array(
-            'payment_account_id' => $payment_account_id,
             'amount'             => floatval( $data['amount'] ),
             'phone'              => sanitize_text_field( $data['phone'] ),
             'description'        => sanitize_text_field( $data['description'] ?? 'Payment via PayNexus' ),
-        );
+        ) + array_map( 'sanitize_text_field', $locale_fields );
+        if ( $payment_account_id ) {
+            $payload['payment_account_id'] = $payment_account_id;
+        }
 
         $result = $this->post( '/api/payments/initiate', $payload );
 
@@ -286,14 +292,11 @@ class PayNexus_Client {
     /**
      * Verify a PayNexus webhook signature.
      */
-    public function verify_webhook_signature( $payload, $signature, $secret = null ) {
-        $secret = $secret ?: paynexus()->get_option( 'webhook_secret', '' );
-        if ( empty( $secret ) ) {
-            return false;
-        }
-        $expected = hash_hmac( 'sha256', $payload, $secret );
-        return hash_equals( $expected, $signature );
+    public function verify_webhook_signature( $payload, $signature, $secret = null, $signature_v2 = null, $timestamp = null ) {
+        $secret = $secret ?? paynexus()->get_option( 'webhook_secret', '' );
+        return PayNexus_Webhook::signature_is_valid( $payload, (string) $signature, (string) $secret, $signature_v2, $timestamp );
     }
+
 
     // -----------------------------------------------------------------
     //  Phone validation

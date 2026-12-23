@@ -29,6 +29,34 @@ class PayNexus_Webhook {
      * @param WP_REST_Request $request
      * @return bool|WP_Error
      */
+    /**
+     * Check a PayNexus signature: X-PayNexus-Signature (hex HMAC of the body, with
+     * or without "sha256="), or X-PayNexus-Signature-V2 ("t=..,v1=HMAC(t.body)"),
+     * which is preferred because it is tied to the timestamp.
+     */
+    public static function signature_is_valid( $body, $signature, $secret, $signature_v2 = null, $timestamp = null ) {
+        if ( empty( $secret ) ) {
+            return false;
+        }
+        if ( ! empty( $signature_v2 ) ) {
+            $parts = array();
+            foreach ( explode( ',', $signature_v2 ) as $pair ) {
+                $kv = explode( '=', $pair, 2 );
+                if ( count( $kv ) === 2 ) {
+                    $parts[ trim( $kv[0] ) ] = trim( $kv[1] );
+                }
+            }
+            if ( empty( $parts['t'] ) || empty( $parts['v1'] ) || ( null !== $timestamp && (string) $timestamp !== $parts['t'] ) ) {
+                return false;
+            }
+            return hash_equals( hash_hmac( 'sha256', $parts['t'] . '.' . $body, $secret ), $parts['v1'] );
+        }
+        if ( strpos( $signature, 'sha256=' ) === 0 ) {
+            $signature = substr( $signature, 7 );
+        }
+        return '' !== $signature && hash_equals( hash_hmac( 'sha256', $body, $secret ), $signature );
+    }
+
     public static function verify_signature( $request ) {
         $secret = paynexus()->get_option( 'webhook_secret', '' );
 
@@ -41,8 +69,9 @@ class PayNexus_Webhook {
             );
         }
 
-        $signature = $request->get_header( 'X-PayNexus-Signature' );
-        if ( empty( $signature ) ) {
+        $signature    = (string) $request->get_header( 'X-PayNexus-Signature' );
+        $signature_v2 = $request->get_header( 'X-PayNexus-Signature-V2' );
+        if ( empty( $signature ) && empty( $signature_v2 ) ) {
             return new WP_Error(
                 'paynexus_missing_signature',
                 __( 'Missing webhook signature.', 'paynexus-payment-gateway' ),
@@ -50,10 +79,7 @@ class PayNexus_Webhook {
             );
         }
 
-        $body     = $request->get_body();
-        $expected = hash_hmac( 'sha256', $body, $secret );
-
-        if ( ! hash_equals( $expected, $signature ) ) {
+        if ( ! self::signature_is_valid( $request->get_body(), $signature, $secret, $signature_v2, $request->get_header( 'X-PayNexus-Timestamp' ) ) ) {
             return new WP_Error(
                 'paynexus_invalid_signature',
                 __( 'Invalid webhook signature.', 'paynexus-payment-gateway' ),

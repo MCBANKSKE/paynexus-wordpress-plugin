@@ -4,7 +4,7 @@ Tags: payment, mpesa, mobile money, woocommerce, kenya
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -67,6 +67,10 @@ Kenyan phone numbers in the format 254746990866 (with country code, no +).
 Set your webhook URL to `https://yoursite.com/wp-json/paynexus/v1/webhook` in the PayNexus dashboard.
 
 == Changelog ==
+
+= 1.1.0 =
+* Kenya, Uganda and Tanzania: choose the country (and optionally the provider) in PayNexus settings. Phone fields, hints and validation follow the country; payments are sent with the country and provider.
+* Webhooks: accept signatures with a "sha256=" prefix and the timestamp-bound X-PayNexus-Signature-V2 header.
 
 = 1.0.2 =
 * Updated plugin to meet WordPress plugin standards
